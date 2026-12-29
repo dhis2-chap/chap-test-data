@@ -91,8 +91,14 @@ field() {
 
 if [[ $wait == true && -z $query ]]; then
   [[ ${answer##*$'\n'} == "HTTP 200 "* ]] || exit 1
+  # Chap stores the dataset in the request; Chap 2.10 and older answer with a job instead.
+  dataset=$(field datasetId "$answer")
+  if [[ -n $dataset && $dataset != null ]]; then
+    printf 'dataset id: %s\n' "$dataset"
+    exit 0
+  fi
   job=$(field id "$answer")
-  [[ -n $job ]] || { echo "no job id in the answer" >&2; exit 1; }
+  [[ -n $job && $job != null ]] || { echo "no job id in the answer" >&2; exit 1; }
   show curl -sS ${shown_auth[@]+"${shown_auth[@]}"} "$base/v1/jobs/$job"
   printf 'waiting for job %s' "$job" >&2
   for _ in $(seq 1 600); do
