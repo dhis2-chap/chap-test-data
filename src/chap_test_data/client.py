@@ -160,6 +160,20 @@ class JobOutcome(BaseModel):
     error: str | None = None
 
 
+def stored_dataset(target: Target, answer: Answer) -> JobOutcome | None:
+    """What an import stored; None when it stored nothing, such as after a dry run or an error.
+
+    Chap stores uploaded files in the request and answers with the dataset's id. make-dataset, and
+    file uploads to Chap 2.10 and older, answer with the id of a job, which this waits for.
+    """
+    if answer.http != 200 or not isinstance(answer.body, dict):
+        return None
+    if answer.body.get("datasetId") is not None:
+        return JobOutcome(status="SUCCESS", dataset_id=str(answer.body["datasetId"]))
+    job = answer.body.get("id")
+    return wait_for_job(target, job) if job else None
+
+
 def wait_for_job(target: Target, job: str, timeout: float = 1800) -> JobOutcome:
     """Poll the job, the same way the upload went (straight or through DHIS2), until it ends.
 

@@ -12,7 +12,7 @@ from rich.table import Table
 from chap_test_data import compare as comparison
 from chap_test_data import ui
 from chap_test_data.checks import run_checks
-from chap_test_data.client import Target, matches, upload_files, wait_for_job
+from chap_test_data.client import Target, matches, stored_dataset, upload_files
 from chap_test_data.export import export
 from chap_test_data.files import Expected
 from chap_test_data.generate import DatasetSpec, build
@@ -387,13 +387,13 @@ def upload(
     with ui.status_console.status(f"Uploading {directory.name} {where}{' (dry run)' if dry_run else ''}"):
         answer = upload_files(target(dhis2, bandwidth), directory, dry_run)
     ui.show_answer(directory, answer, dry_run, raw)
-    job = answer.body.get("id") if isinstance(answer.body, dict) else None
-    if wait and job and not dry_run and answer.http == 200:
+    if wait and not dry_run:
         with ui.status_console.status("Waiting for Chap to store the dataset"):
-            outcome = wait_for_job(State.target, job)
-        ui.show_job(outcome)
-        if outcome.status != "SUCCESS":
-            raise typer.Exit(1)
+            outcome = stored_dataset(State.target, answer)
+        if outcome is not None:
+            ui.show_job(outcome)
+            if outcome.status != "SUCCESS":
+                raise typer.Exit(1)
     if answer.http != 200:
         raise typer.Exit(1)
 

@@ -31,7 +31,7 @@ uv run chap-test-data compare 03-facility-points --wait
 | `--all` | Compare every dataset Chap should import, not the ones it must refuse. This includes a dataset of a million rows, whose one-object-per-value JSON is several GB. |
 | `--format FORM` | Only these forms: `parquet`, `json-columns` or `json-rows`. Repeat for several; default all three. |
 | `--dry-run` | Only check; Chap stores nothing. The times are then Chap's checking only. |
-| `--wait` | After each real import, wait until Chap has stored the dataset and report how long that took. |
+| `--wait` | After each real import, wait until Chap has stored the dataset and report how long that took. Chap stores Parquet files before it answers, so that row says `in the request`. |
 | `--repeat N` | Upload each form N times and report the middle (median) time. Default 1. |
 | `--dhis2` | Go through the DHIS2 route instead of straight to Chap. |
 | `--bandwidth MBIT` | Send no faster than this many Mbit/s. |

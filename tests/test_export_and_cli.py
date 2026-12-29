@@ -2,10 +2,12 @@ import json
 from pathlib import Path
 
 import pyarrow.parquet as pq
+import pytest
 from typer.testing import CliRunner
 
 from chap_test_data.cli import app
-from chap_test_data.client import Answer, matches
+from chap_test_data import client
+from chap_test_data.client import Answer, JobOutcome, Target, matches, stored_dataset
 from chap_test_data.export import export
 from chap_test_data.files import Expected
 from chap_test_data.generate import DatasetSpec, build
@@ -120,3 +122,33 @@ def test_geojson_is_written_next_to_the_parquet_locations(tmp_path):
     assert [f["id"] for f in collection["features"]] == pq.read_table(directory / "locations.parquet").column(
         "location"
     ).to_pylist()
+
+
+def _answer(body: object, http: int = 200) -> Answer:
+    return Answer(http=http, seconds=0.1, bytes=1, body=body)
+
+
+def test_a_dataset_stored_in_the_request_needs_no_job(monkeypatch):
+    monkeypatch.setattr(client, "wait_for_job", lambda *_: pytest.fail("there is no job to wait for"))
+
+    outcome = stored_dataset(Target(), _answer({"id": None, "datasetId": 42, "importedCount": 3, "rejected": []}))
+
+    assert outcome == JobOutcome(status="SUCCESS", dataset_id="42")
+
+
+@pytest.mark.parametrize("extra", [{}, {"datasetId": None}])
+def test_a_dataset_stored_by_a_job_is_waited_for(monkeypatch, extra):
+    monkeypatch.setattr(client, "wait_for_job", lambda _, job: JobOutcome(status="SUCCESS", dataset_id=f"from {job}"))
+
+    outcome = stored_dataset(Target(), _answer({"id": "job-1", "importedCount": 3, "rejected": []} | extra))
+
+    assert outcome is not None
+    assert outcome.dataset_id == "from job-1"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [_answer({"id": None, "datasetId": None}), _answer({"detail": "no"}, http=422), _answer("Bad gateway", http=502)],
+)
+def test_nothing_is_stored_after_a_dry_run_or_an_error(answer):
+    assert stored_dataset(Target(), answer) is None

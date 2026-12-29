@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from chap_test_data.client import Answer, Target, post_make_dataset, upload_files, wait_for_job
+from chap_test_data.client import Answer, Target, post_make_dataset, stored_dataset, upload_files
 from chap_test_data.export import export
 
 FORMATS = ("parquet", "json-columns", "json-rows")
@@ -101,10 +101,11 @@ def compare_dataset(
         last = runs[-1]
         seconds = statistics.median(r.seconds for r in runs)
         worker = ""
-        job = last.body.get("id") if isinstance(last.body, dict) else None
-        if wait and not dry_run and last.http == 200 and job:
-            stored = wait_for_job(target, job)
-            worker = f"{stored.seconds:.1f} s" if stored.status == "SUCCESS" and stored.seconds else stored.status
+        stored = stored_dataset(target, last) if wait and not dry_run else None
+        if stored is not None and stored.status != "SUCCESS":
+            worker = stored.status
+        elif stored is not None:
+            worker = f"{stored.seconds:.1f} s" if stored.seconds is not None else "in the request"
         imported = last.body.get("importedCount") if isinstance(last.body, dict) else None
         outcome = str(imported) if last.http == 200 else last.detail[:120]
         if fmt == "parquet":

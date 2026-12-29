@@ -19,7 +19,7 @@ if it refuses the files.
 | Option | What it does |
 | --- | --- |
 | `--dry-run` | Only check: Chap answers what it would import and reject, and stores nothing. |
-| `--wait` | After a real import, wait until Chap has stored the dataset, then print its id (`dataset id: 42`), or the error if storing failed. Storing runs after Chap has answered, and takes about a minute for 1,500 facilities of weekly data over 7 years. |
+| `--wait` | After a real import, wait until Chap has stored the dataset, then print its id, or the error if storing failed. Chap stores the files before it answers, so there is no extra wait. Chap 2.10 and older store them in a job after the answer. |
 | `--dhis2` | Send the upload through the DHIS2 route, as the Modeling App does, instead of straight to Chap. |
 | `--bandwidth MBIT` | Send no faster than this many Mbit/s, to time the upload over a slow link. The time printed includes the sending. See [Comparing with JSON](comparing.md) for a slow link with delay as well. |
 
